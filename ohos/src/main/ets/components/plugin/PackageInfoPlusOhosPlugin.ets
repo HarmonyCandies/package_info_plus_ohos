@@ -51,11 +51,21 @@ export default class PackageInfoPlusPlugin implements FlutterPlugin, MethodCallH
         let label = this.context.resourceManager.getStringSync(applicationInfo.labelId);
         infoMap.set("appName", label);
         infoMap.set("packageName", applicationInfo.name);
-        let bundleInfo = await bundleManager.getBundleInfoForSelf(bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION);
+        // signatureInfo is only populated when GET_BUNDLE_INFO_WITH_SIGNATURE_INFO
+        // (0x80) is requested. APPLICATION (0x01) alone always leaves buildSignature empty.
+        let bundleFlags = bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION |
+          bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_SIGNATURE_INFO;
+        let bundleInfo = await bundleManager.getBundleInfoForSelf(bundleFlags);
         infoMap.set("version", bundleInfo.versionName);
         infoMap.set("buildNumber", bundleInfo.versionCode.toString());
         if (bundleInfo.signatureInfo != null && bundleInfo.signatureInfo.fingerprint != null) {
           infoMap.set("buildSignature", bundleInfo.signatureInfo.fingerprint);
+        }
+        if (bundleInfo.installTime != null) {
+          infoMap.set("installTime", bundleInfo.installTime.toString());
+        }
+        if (bundleInfo.updateTime != null) {
+          infoMap.set("updateTime", bundleInfo.updateTime.toString());
         }
         // infoMap.set("installerStore", "");
         result.success(infoMap);
